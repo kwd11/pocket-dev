@@ -1,0 +1,6 @@
+<!-- A deck plate with a prompt cut into it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#6FC2AE" android:fillType="evenOdd"
+        android:pathData="M32,34H76V74H32Z M40,44L49,54L40,64H47L56,54L47,44Z M57,60V65H69V60Z" />
+</vector>

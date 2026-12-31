@@ -1,0 +1,9 @@
+<resources>
+    <color name="ground">#0F1317</color>
+    <style name="Ferrodeck" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:colorBackground">@color/ground</item>
+        <item name="android:colorAccent">#4ADE80</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
