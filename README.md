@@ -1,14 +1,20 @@
-# Pocket Dev
+# Pocket Dev: run Ubuntu Linux and Claude Code on Android, no root
 
-Use an Android phone as the computer: a fast terminal with Ubuntu 24.04 and native Rust tools. No root and no PC needed.
+[![Download APK](https://img.shields.io/github/v/release/kwd11/pocket-dev?label=Download%20APK)](https://github.com/kwd11/pocket-dev/releases/latest) [![MIT licence](https://img.shields.io/github/license/kwd11/pocket-dev)](LICENSE)
+
+Pocket Dev turns an Android phone into a Linux computer for coding. It is a free, open-source terminal app with Ubuntu 24.04, Claude Code and fast tools written in Rust. It needs no root and no PC.
 
 Made for people who do not have a PC or server running 24/7: the phone in your pocket does the work.
+
+**[Download the APK](https://github.com/kwd11/pocket-dev/releases/latest)** for Android 11 or later.
 
 > **Status: early.** Tested on one phone (Infinix X6855, Android 16).
 
 ## What it does
 
 - **Ubuntu terminal.** Installs Ubuntu 24.04 on first start. `apt` packages run through [proot](https://github.com/termux/proot), so the phone does not need root.
+- **Claude Code on your phone.** Opens Claude Code in Ubuntu from the home screen. You need your own Claude account.
+- **Developer tools in one tap.** Python, Node.js, Rust, C and C++, or the Android SDK to build APKs on the phone itself.
 - **Android terminal.** A Rust shell ([brush](https://github.com/reubeno/brush)), [coreutils](https://github.com/uutils/coreutils), `rg` and `fd`, compiled for Android and run without any Linux layer in between.
 - **GPU drawing.** The screen is drawn with OpenGL ES 3, and only when something changes.
 - **Any keyboard.** Uses a normal text field, so keyboards can offer voice typing.
@@ -19,9 +25,11 @@ Made for people who do not have a PC or server running 24/7: the phone in your p
 
 Android 11 or later, a 64-bit ARM processor and OpenGL ES 3.
 
-## Install
+## Install Ubuntu on Android with Pocket Dev
 
-Download `pocket-dev-0.1.0.apk` from [Releases](https://github.com/kwd11/pocket-dev/releases), open it on the phone and allow installs from your browser or file manager when Android asks. The first start downloads Ubuntu.
+1. Download the APK from [Releases](https://github.com/kwd11/pocket-dev/releases/latest) on your phone.
+2. Open it, and allow installs from your browser or file manager when Android asks.
+3. Open Pocket Dev and tap **Install Ubuntu**. The download is about 30 MB.
 
 ## Commands
 
@@ -38,7 +46,7 @@ Everything except `info` and `open` needs a rooted phone.
 
 Hold text to select and copy it. Pinch to change the text size. Hold a tab to close it.
 
-## Build
+## Build from source
 
 You need Android SDK 35, the NDK, JDK 17, Gradle 8.10, `gawk`, `make` and Rust:
 
@@ -69,6 +77,18 @@ Android requires the screens and the keyboard connection to be Kotlin or Java. E
 - Colour emoji are not drawn, and Arabic letters are not joined.
 - Android 12 and later may stop programs when an app runs many at once.
 - Some phones freeze apps in the background, even with terminals running. On the Infinix X6855 this happens about 5 seconds after you leave the app: programs pause until you come back. The app cannot turn this off itself.
+
+## Questions
+
+**Can I run Linux on Android without root?** Yes. Pocket Dev runs Ubuntu 24.04 through proot, which needs no root. Only commands such as `phone root` and `phone install` need a rooted phone.
+
+**Can I run Claude Code on an Android phone?** Yes, inside the app's Ubuntu. It needs an internet connection and your own Claude account. Pocket Dev is an independent project and is not made or endorsed by Anthropic.
+
+**Can I build Android apps on the phone?** Yes. Add "Android apps" on the home screen, then build with Gradle.
+
+**Is it Termux?** No, it is a separate app. It uses Termux's version of proot to run Ubuntu.
+
+**Can it work as a server running 24/7?** Only if your phone lets apps run in the background. Some phones freeze them: see [Known limits](#known-limits).
 
 ## Licence
 
