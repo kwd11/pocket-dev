@@ -20,4 +20,6 @@
 
 The other Rust libraries are listed in `rust/Cargo.lock`. Ubuntu is downloaded by the user from Canonical and is not part of the APK.
 
-proot is unmodified. `build.sh` fetches its exact source and builds it, and `native/talloc-shim` holds the only file added for talloc. Anyone who publishes an APK must also offer that source.
+proot is unmodified. `build.sh` fetches its exact source and builds it, and `native/talloc-shim` holds the only file added for talloc. Anyone who publishes an APK must also offer that source, and pay-respects' source too.
+
+The 0.1.0 APK does not contain xh or bottom.

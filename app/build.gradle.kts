@@ -14,6 +14,8 @@ android {
         versionName = "0.1.0"
         ndk { abiFilters += "arm64-v8a" }
     }
+    // The builder's own debug key: no secrets here, but updates install only over an APK signed with the same key.
+    buildTypes { release { signingConfig = signingConfigs["debug"] } }
     // The libraries are built and stripped by build.sh, which puts them here.
     sourceSets["main"].jniLibs.srcDir(layout.buildDirectory.dir("native-libs"))
     packaging.jniLibs {

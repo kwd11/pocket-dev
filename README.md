@@ -19,6 +19,10 @@ Made for people who do not have a PC or server running 24/7: the phone in your p
 
 Android 11 or later, a 64-bit ARM processor and OpenGL ES 3.
 
+## Install
+
+Download `pocket-dev-0.1.0.apk` from [Releases](https://github.com/kwd11/pocket-dev/releases), open it on the phone and allow installs from your browser or file manager when Android asks. The first start downloads Ubuntu.
+
 ## Commands
 
 | Command | What it does |
@@ -66,6 +70,6 @@ Android requires the screens and the keyboard connection to be Kotlin or Java. E
 - Android 12 and later may stop programs when an app runs many at once.
 - Some phones freeze apps in the background, even with terminals running. On the Infinix X6855 this happens about 5 seconds after you leave the app: programs pause until you come back. The app cannot turn this off itself.
 
-## Licences
+## Licence
 
-Pocket Dev includes other projects. See [THIRD_PARTY.md](THIRD_PARTY.md).
+Pocket Dev's own code is under the [MIT licence](LICENSE). The APK also contains programs under their own licences, including GPL and AGPL. Each release has their source attached. See [THIRD_PARTY.md](THIRD_PARTY.md).
