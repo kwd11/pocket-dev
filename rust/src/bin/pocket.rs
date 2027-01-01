@@ -427,6 +427,11 @@ fn start(chat: bool) -> Done {
         say("Sign in to Claude. Your browser will open.");
         run(&["claude", "auth", "login"])
     });
+    // Once, so that taking it out of Claude Code lasts. Claude works without it, so a failure only waits for the next start.
+    let marker = Path::new("/root/.pocket/phone-mcp");
+    if !marker.exists() && add_mcp("phone", &["/usr/local/bin/phone", "mcp"]).is_ok() {
+        fs::write(marker, "")?;
+    }
     if chat {
         let _ = claude(&[], &mode).status();
         return shell();

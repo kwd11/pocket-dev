@@ -2,6 +2,8 @@
 #[allow(dead_code)]
 #[path = "../bridge.rs"]
 mod bridge;
+#[path = "../mcp.rs"]
+mod mcp;
 
 use std::{fs, io::Write, path::Path, process::exit};
 
@@ -17,11 +19,30 @@ phone stop com.my.app         close it
 phone shot screen.png         screenshot, only while your app is on screen
 phone ui                      what is on screen, as XML
 phone tap X Y | swipe X Y X2 Y2 | text \"hi\" | back
+phone mcp                     all of these as tools for Claude Code, plus debug
 ";
 
 fn die(text: String) -> ! {
     eprintln!("phone: {text}");
     exit(1)
+}
+
+/// One command to the app. An APK goes into the app's folder first, and only its name is sent.
+fn send(socket: &str, mut args: Vec<String>) -> Result<(u8, Vec<u8>), String> {
+    let mut copied = None;
+    if args[0] == "install" && args.len() == 2 {
+        let name = format!("{}.apk", std::process::id());
+        let to = Path::new(socket).with_file_name(&name);
+        fs::copy(&args[1], &to).map_err(|e| format!("{}: {e}", args[1]))?;
+        args[1] = name;
+        copied = Some(to);
+    }
+    let reply = bridge::call(socket, &args).map_err(|_| "Pocket Dev did not answer. Is the app open?".to_string());
+    // The app moves the file away when it gets it; left behind only if it never answered.
+    if let (Err(_), Some(to)) = (&reply, copied) {
+        let _ = fs::remove_file(to);
+    }
+    reply
 }
 
 fn main() {
@@ -31,18 +52,15 @@ fn main() {
         return;
     }
     let socket = std::env::var("FERRODECK_SOCK").unwrap_or("/run/ferrodeck.sock".into());
+    if args[0] == "mcp" {
+        mcp::serve(&mut |a: &[String]| send(&socket, a.to_vec()).unwrap_or_else(|e| (1, format!("phone: {e}\n").into_bytes())));
+        return;
+    }
     let mut save = None;
-    if args[0] == "install" && args.len() == 2 {
-        let name = format!("{}.apk", std::process::id());
-        let to = Path::new(&socket).with_file_name(&name);
-        if let Err(e) = fs::copy(&args[1], to) {
-            die(format!("{}: {e}", args[1]));
-        }
-        args[1] = name;
-    } else if args[0] == "shot" {
+    if args[0] == "shot" {
         save = Some(args.drain(1..).next().unwrap_or("screenshot.png".into()));
     }
-    let (code, output) = bridge::call(&socket, &args).unwrap_or_else(|_| die("Pocket Dev did not answer. Is the app open?".into()));
+    let (code, output) = send(&socket, args).unwrap_or_else(|e| die(e));
     match save.filter(|_| code == 0) {
         Some(file) => match fs::write(&file, output) {
             Ok(()) => println!("Saved {file}"),
