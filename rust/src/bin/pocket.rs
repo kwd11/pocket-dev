@@ -384,6 +384,26 @@ fn claude(before: &[&str], mode: &str) -> Command {
     c
 }
 
+/// Adds `line` to an /etc/passwd or /etc/group text, unless its name or id is already there.
+fn with_entry(text: &str, line: &str) -> Option<String> {
+    let field = |l: &str, i: usize| l.split(':').nth(i).unwrap_or_default().to_string();
+    if text.lines().any(|l| field(l, 0) == field(line, 0) || field(l, 2) == field(line, 2)) {
+        return None;
+    }
+    let end = if text.is_empty() || text.ends_with('\n') { "" } else { "\n" };
+    Some(format!("{text}{end}{line}\n"))
+}
+
+/// The bypass user needs a name and home: without one, Java's user.home is "?" and Gradle fails.
+fn add_user() -> Done {
+    for (path, line) in [("/etc/passwd", "claude:x:1000:1000:Claude:/root:/bin/bash"), ("/etc/group", "claude:x:1000:")] {
+        if let Some(text) = with_entry(&fs::read_to_string(path)?, line) {
+            fs::write(path, text)?;
+        }
+    }
+    Ok(())
+}
+
 fn start(chat: bool) -> Done {
     // Ctrl+C stops Claude, not this. A handler, because "ignore" would also apply to Claude.
     unsafe { signal(2, keep_going) };
@@ -393,6 +413,9 @@ fn start(chat: bool) -> Done {
     }
     until_done("The tools did not install. Check your internet.", basics);
     trust_shared_folders()?;
+    if mode == "bypassPermissions" {
+        add_user()?;
+    }
     if !has_claude() {
         until_done("Claude Code did not download.", install_claude);
     }
@@ -451,6 +474,16 @@ mod tests {
         assert_eq!(line("plan"), "claude --permission-mode plan");
         assert_eq!((line(""), line("anything; else")), ("claude".into(), "claude".into()));
         assert_eq!(line("bypassPermissions"), "setpriv --reuid=1000 --regid=1000 --clear-groups claude --permission-mode bypassPermissions");
+    }
+
+    #[test]
+    fn bypass_user() {
+        let line = "claude:x:1000:1000:Claude:/root:/bin/bash";
+        let passwd = "root:x:0:0:root:/root:/bin/bash";
+        let added = with_entry(passwd, line).unwrap();
+        assert_eq!(added, format!("{passwd}\n{line}\n"));
+        assert_eq!(with_entry(&added, line), None, "running twice changes nothing");
+        assert_eq!(with_entry("ubuntu:x:1000:1000::/home/ubuntu:/bin/bash\n", line), None, "an existing uid 1000 is kept");
     }
 
     #[test]
