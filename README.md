@@ -19,7 +19,7 @@ Made for people who do not have a PC or server running 24/7: the phone in your p
 - **GPU drawing.** The screen is drawn with OpenGL ES 3, and only when something changes.
 - **Any keyboard.** Uses a normal text field, so keyboards can offer voice typing.
 - **GitHub projects.** A list on the home screen. Paste a link to add any public project, press Add to download its code into Ubuntu, hold a row to take it off.
-- **Keeps running.** "Keep running" on the home screen asks Android not to pause terminals while you use other apps. On rooted Infinix, Tecno and itel phones, its root option also puts Pocket Dev on the list of apps the phone never freezes.
+- **Keeps running.** "Keep running" on the home screen asks Android not to pause terminals while you use other apps. On rooted Infinix, Tecno and itel phones, its root option also puts Pocket Dev on the list of apps the phone never freezes. It also turns off Android's limit on background child processes, for the whole phone.
 - **Answer over other apps.** Requests for root and installs can appear on top of the app you are using, with the full command. Off until you allow it.
 - **Asks before root.** `phone root "command"` shows the full command and runs it only if you approve. It works only on a phone that is already rooted.
 
@@ -43,6 +43,7 @@ Android 11 or later, a 64-bit ARM processor and OpenGL ES 3.
 | `phone install app.apk` | Installs an app you built, after you approve it |
 | `phone launch`, `log`, `crash`, `stop` | Test the apps you installed this way |
 | `phone shot`, `ui`, `tap`, `swipe`, `text`, `back` | See and use your app while it is on screen |
+| `phone mcp` | The same commands (except `root`) as tools for Claude Code, plus `debug`: install, open, then crash, log and screenshot in one go. Added to Claude Code for you |
 
 Everything except `info` and `open` needs a rooted phone.
 

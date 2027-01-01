@@ -39,11 +39,14 @@ class KeepAlive : Service() {
  * Infinix, Tecno and itel phones freeze every app that is not on a list in the system. A small module adds this app at
  * each start, from the phone's own current list; a module that already replaces the list gets the line instead.
  * It works after a restart, and turning the module off undoes it.
+ * Android also stops background apps' child processes past a limit, and each Claude uses about five. That limit is
+ * turned off for the whole phone; "settings delete global settings_enable_monitor_phantom_procs" puts it back.
  */
 const val STAY_AS_ROOT = """P=dz.kwadro.ferrodeck
 dumpsys deviceidle whitelist +${'$'}P
 cmd appops set ${'$'}P RUN_ANY_IN_BACKGROUND allow
 am set-standby-bucket ${'$'}P active
+settings put global settings_enable_monitor_phantom_procs false
 J=/system_ext/etc/vconfig/tranusf/config/hiber/hiber.json
 M=/data/adb/modules/pocketdev-keepalive
 [ -f ${'$'}J ] || exit 0
