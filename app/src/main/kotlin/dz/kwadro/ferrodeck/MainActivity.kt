@@ -1,14 +1,18 @@
 package dz.kwadro.ferrodeck
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.PictureInPictureParams
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.PowerManager
 import android.provider.Settings
 import android.text.InputType
+import android.util.Rational
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -40,6 +44,8 @@ class MainActivity : Activity(), Native.Host, Home.Actions {
     private var sheetId = 0
     private var shownNames = listOf<String>()
     private var watching = false
+    private lateinit var cover: LinearLayout
+    private lateinit var coverLine: android.widget.TextView
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -71,6 +77,18 @@ class MainActivity : Activity(), Native.Host, Home.Actions {
         home = Home(this, this)
         root.addView(column)
         root.addView(home)
+        coverLine = label(this, "", 11f, Ink.quiet).apply { gravity = Gravity.CENTER; maxLines = 3; typeface = code(context) }
+        cover = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Ink.ground)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            addView(icon(context, R.drawable.cube), LinearLayout.LayoutParams(dp(32), dp(32)))
+            addView(label(context, "Running", 14f, bold = true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) })
+            addView(coverLine, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(4) })
+            visibility = View.GONE
+        }
+        root.addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         setContentView(root)
         Native.host = this
         if (Native.progress().startsWith("1")) watch()
@@ -79,18 +97,64 @@ class MainActivity : Activity(), Native.Host, Home.Actions {
 
     override fun onResume() {
         super.onResume()
-        Native.onScreen = true
+        resumed = true
+        place()
+        shrinkable()
         // The same requests are on this screen now.
-        synchronized(Native.pending) { Native.pending.keys.toList() }.forEach { Asking.hide(this, it) }
+        // "Keep running" may have been turned on just now.
+        if (tabs.isNotEmpty()) startForegroundService(Intent(this, KeepAlive::class.java))
         term.onResume()
         if (atHome && !watching) home.show(tabs)
         nextRequest()
     }
     override fun onPause() {
+        resumed = false
         Native.onScreen = false
         term.onPause()
+        // Requests still waiting follow the user to the next app.
+        synchronized(Native.pending) { Native.pending.toMap() }.forEach { (id, r) -> Asking.show(applicationContext, id, r) }
+        Over.next(applicationContext)
         super.onPause()
     }
+    private var resumed = false
+
+    /** Decides where requests are asked: here, or over everything when this window is too small to read them. */
+    private fun place() {
+        if (!resumed) return
+        val part = isInMultiWindowMode || windowManager.currentWindowMetrics.bounds != windowManager.maximumWindowMetrics.bounds
+        Native.onScreen = !(part && over)
+        if (Native.onScreen) {
+            synchronized(Native.pending) { Native.pending.keys.toList() }.forEach { Asking.hide(this, it) }
+            Over.hide()
+        } else {
+            if (sheetId != 0) { sheet?.let(root::removeView); sheet = null; sheetId = 0 }
+            Over.next(applicationContext)
+        }
+    }
+    override fun onMultiWindowModeChanged(on: Boolean, c: android.content.res.Configuration) { super.onMultiWindowModeChanged(on, c); place(); nextRequest() }
+    override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); place(); nextRequest() }
+
+    override var small: Boolean
+        get() = prefs.getBoolean("small", false)
+        set(v) { prefs.edit().putBoolean("small", v).apply(); shrinkable() }
+
+    private fun shrink() = small && tabs.isNotEmpty()
+    private fun shape() = PictureInPictureParams.Builder().setAspectRatio(Rational(4, 3)).apply { if (Build.VERSION.SDK_INT >= 31) setAutoEnterEnabled(shrink()) }.build()
+    private fun shrinkable() { runCatching { setPictureInPictureParams(shape()) } }
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT < 31 && shrink()) runCatching { enterPictureInPictureMode(shape()) }
+    }
+    override fun onPictureInPictureModeChanged(on: Boolean, c: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(on, c)
+        // The terminal keeps its size behind the cover, so programs do not redraw for a few columns.
+        val size = if (on) windowManager.maximumWindowMetrics.bounds else null
+        column.layoutParams = FrameLayout.LayoutParams(size?.width() ?: MATCH_PARENT, size?.height() ?: MATCH_PARENT)
+        cover.visibility = if (on) View.VISIBLE else View.GONE
+        if (on) coverWords()
+    }
+    private fun coverWords() { coverLine.text = tabs.lastOrNull()?.let { Native.lastLine(it.id) } ?: "" }
+
     override fun onDestroy() { if (Native.host === this) Native.host = null; super.onDestroy() }
 
     @Deprecated("Simple back handling")
@@ -98,7 +162,7 @@ class MainActivity : Activity(), Native.Host, Home.Actions {
         sheet != null && sheetId != 0 -> answer(sheetId, false)
         sheet != null -> hideSheet()
         !atHome -> goHome()
-        else -> { moveTaskToBack(true); Unit }
+        else -> { if (!shrink() || !runCatching { enterPictureInPictureMode(shape()) }.getOrDefault(false)) moveTaskToBack(true); Unit }
     }
 
     private fun dp(n: Int) = root.dp(n)
@@ -144,6 +208,45 @@ class MainActivity : Activity(), Native.Host, Home.Actions {
     }
 
     override fun share() = startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+
+    override val stays get() = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+    override val over get() = Settings.canDrawOverlays(this)
+    override fun askOver() = startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+
+    @SuppressLint("BatteryLife")
+    override fun askStay() = Sheet(this, ::hideSheet).run {
+        panel.addView(label(context, "Keep running in the background", 26f, bold = true))
+        gap(8)
+        panel.addView(label(context, "Terminals and Claude keep working while you use other apps or turn the screen off. This uses more battery while a terminal is open.", 16f, Ink.quiet))
+        gap(8)
+        panel.addView(label(context, "Some phones, such as Infinix and Tecno, still pause apps. On a rooted phone, the root option stops that too.", 16f, Ink.quiet))
+        gap(20)
+        val row = LinearLayout(context)
+        row.addView(button(context, "Use root", Ink.pressed) { stayAsRoot() }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(10) })
+        row.addView(button(context, if (stays) "Done" else "Turn on", Ink.blue) {
+            hideSheet()
+            if (!stays) startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.3f))
+        panel.addView(row)
+        present(this, 0)
+    }
+
+    private fun stayAsRoot() = present(approval(this, "Run this as root?", STAY_AS_ROOT, 1, System.currentTimeMillis() + 300_000, cancel = ::hideSheet) { yes ->
+        hideSheet()
+        if (yes) kotlin.concurrent.thread {
+            val code = runCatching {
+                ProcessBuilder("su", "-c", STAY_AS_ROOT).redirectErrorStream(true).start().run { outputStream.close(); inputStream.readBytes(); waitFor() }
+            }.getOrDefault(-1)
+            val words = when (code) {
+                0 -> "Done"
+                10 -> "Done. Restart the phone to finish."
+                3 -> "Your root app does not support modules, so the phone may still pause terminals."
+                4 -> "Your root app blocked the change, so the phone may still pause terminals."
+                else -> "Root did not work. Is this phone rooted?"
+            }
+            root.post { Toast.makeText(this, words, Toast.LENGTH_LONG).show(); if (atHome && !watching) home.show(tabs) }
+        }
+    }, 0)
 
     override fun install(code: String) {
         startForegroundService(Intent(this, KeepAlive::class.java))
@@ -264,6 +367,7 @@ class MainActivity : Activity(), Native.Host, Home.Actions {
         }
         val same = tabs.count { it.name == name || it.name.startsWith("$name ") }
         tabs += Tab(id, kind, if (same == 0) name else "$name ${same + 1}")
+        shrinkable()
         pick(id)
         term.post { term.showKeyboard() }
     }
@@ -294,6 +398,7 @@ class MainActivity : Activity(), Native.Host, Home.Actions {
         if (at < 0) return
         Native.close(id)
         tabs.removeAt(at)
+        shrinkable()
         rest()
         when {
             atHome -> if (!watching) home.show(tabs)
@@ -332,7 +437,7 @@ class MainActivity : Activity(), Native.Host, Home.Actions {
     }
 
     private fun nextRequest() {
-        if (sheetId != 0) return
+        if (sheetId != 0 || !Native.onScreen) return
         val (id, request, count) = synchronized(Native.pending) {
             val first = Native.pending.entries.firstOrNull() ?: return
             Triple(first.key, first.value, Native.pending.size)
@@ -354,6 +459,7 @@ class MainActivity : Activity(), Native.Host, Home.Actions {
         root.post {
             Native.takeClipboard()?.let(term::copy)
             tabs.filter { Native.exited(it.id) }.forEach { close(it.id) }
+            if (isInPictureInPictureMode) coverWords()
             if (atHome) home.refresh() else { showOffers(); bar.news() }
         }
     }

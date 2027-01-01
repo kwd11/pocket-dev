@@ -29,10 +29,16 @@ class Home(context: Context, private val act: Actions) : ScrollView(context) {
         fun askClose(id: Int)
         fun install(code: String)
         fun share()
+        fun askStay()
+        fun askOver()
+        /** Shrinks to a small window when the user leaves, because phones do not freeze what is visible. */
+        var small: Boolean
         fun askMove()
         fun askRepo()
         fun askForget(repo: String)
         val shared: Boolean
+        val stays: Boolean
+        val over: Boolean
         val canMove: Boolean
         /** How much Claude may do without asking; empty asks first. */
         var mode: String
@@ -199,6 +205,12 @@ class Home(context: Context, private val act: Actions) : ScrollView(context) {
         }, 12)
         add(item("Shared folders", if (act.shared) "Projects are in \"Claude Projects\" in your file manager" else "See your projects in the phone's file manager",
             icon(context, R.drawable.folder), if (act.shared) pill(context, "On", Ink.android, true) else chip("Turn on")) { if (!act.shared) act.share() }, if (ready) 8 else 12)
+        add(item("Keep running", if (act.stays) "Terminals work while you use other apps. Tap for the root option" else "The phone may pause terminals when you leave",
+            icon(context, R.drawable.memory), if (act.stays) pill(context, "On", Ink.android, true) else chip("Turn on")) { act.askStay() }, 8)
+        add(item("Small window when you leave", if (act.small) "Stays on screen so the phone does not pause terminals" else "For phones that pause apps. Needs no root",
+            icon(context, R.drawable.swap), if (act.small) pill(context, "On", Ink.android, true) else chip("Turn on")) { act.small = !act.small; redraw() }, 8)
+        add(item("Answer over other apps", if (act.over) "Requests appear on top of the app you are using" else "Say yes or no without opening Pocket Dev",
+            icon(context, R.drawable.prompt), if (act.over) pill(context, "On", Ink.android, true) else chip("Turn on")) { act.askOver() }, 8)
     }
 
     /** Called while something runs, so the list shows what each terminal is doing. */

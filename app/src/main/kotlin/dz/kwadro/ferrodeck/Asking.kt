@@ -16,6 +16,8 @@ import java.security.SecureRandom
 /** Requests that arrive while another app is on screen, answered from the notification. */
 object Asking {
     private const val CHANNEL = "ask"
+    /** No sound or pop-up of its own: the sheet over the other app is already there. */
+    private const val QUIET = "ask-quiet"
     /** Programs in a terminal run as this app and could send it messages, so a yes must carry this. */
     private val secret = ByteArray(24).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
 
@@ -26,6 +28,8 @@ object Asking {
     fun show(context: Context, id: Int, r: Native.Request) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Requests to approve", NotificationManager.IMPORTANCE_HIGH))
+        manager.createNotificationChannel(NotificationChannel(QUIET, "Requests shown over other apps", NotificationManager.IMPORTANCE_LOW))
+        val channel = if (Over.canShow(context)) QUIET else CHANNEL
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val words = visible(r.detail)
         fun reply(yes: Boolean) = PendingIntent.getBroadcast(context, id * 2 + if (yes) 1 else 0,
@@ -40,7 +44,7 @@ object Asking {
         }
         val hidden = Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.mark).setContentTitle("A program is waiting for your answer").build()
         val harm = if ("root" in r.title) harm(r.detail) else null
-        manager.notify("ask", id, Notification.Builder(context, CHANNEL)
+        manager.notify("ask", id, Notification.Builder(context, channel)
             .setSmallIcon(R.drawable.mark)
             .setColor(if (harm != null) Ink.alarm else Ink.sun)
             .setContentTitle(r.title)
@@ -58,6 +62,13 @@ object Asking {
 
     fun hide(context: Context, id: Int) = context.getSystemService(NotificationManager::class.java).cancel("ask", id)
 
+    fun answer(context: Context, id: Int, yes: Boolean) {
+        hide(context, id)
+        synchronized(Native.pending) { Native.pending.remove(id) } ?: return
+        Native.answer(id, yes)
+        Native.host?.dismiss(id)
+    }
+
     class Answer : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.getStringExtra("secret") != secret) return
@@ -69,11 +80,8 @@ object Asking {
                 // It may pop up under a finger that was tapping something else.
                 if (SystemClock.elapsedRealtime() - request.asked < 700) return
             }
-            hide(context, id)
-            if (request == null) return
-            synchronized(Native.pending) { Native.pending.remove(id) }
-            Native.answer(id, yes)
-            Native.host?.dismiss(id)
+            Over.hide(id)
+            answer(context, id, yes)
         }
     }
 }

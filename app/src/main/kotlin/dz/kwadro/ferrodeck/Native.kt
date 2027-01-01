@@ -55,13 +55,15 @@ object Native {
     @JvmStatic fun onAsk(id: Int, title: String, detail: String) {
         val request = Request(title, detail, System.currentTimeMillis() + 300_000)
         synchronized(pending) { pending[id] = request }
-        if (!onScreen) Asking.show(app, id, request)
+        if (!onScreen) { Asking.show(app, id, request); Over.next(app) }
         host?.ask(id)
     }
     @JvmStatic fun packageOf(apk: String): String = app.packageManager.getPackageArchiveInfo(apk, 0)?.packageName ?: ""
     @JvmStatic fun onDismiss(id: Int) {
         synchronized(pending) { pending.remove(id) }
         Asking.hide(app, id)
+        Over.hide(id)
+        Over.next(app)
         host?.dismiss(id)
     }
 }

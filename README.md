@@ -19,6 +19,8 @@ Made for people who do not have a PC or server running 24/7: the phone in your p
 - **GPU drawing.** The screen is drawn with OpenGL ES 3, and only when something changes.
 - **Any keyboard.** Uses a normal text field, so keyboards can offer voice typing.
 - **GitHub projects.** A list on the home screen. Paste a link to add any public project, press Add to download its code into Ubuntu, hold a row to take it off.
+- **Keeps running.** "Keep running" on the home screen asks Android not to pause terminals while you use other apps. On rooted Infinix, Tecno and itel phones, its root option also puts Pocket Dev on the list of apps the phone never freezes.
+- **Answer over other apps.** Requests for root and installs can appear on top of the app you are using, with the full command. Off until you allow it.
 - **Asks before root.** `phone root "command"` shows the full command and runs it only if you approve. It works only on a phone that is already rooted.
 
 ## Requirements
@@ -76,7 +78,7 @@ Android requires the screens and the keyboard connection to be Kotlin or Java. E
 - Programs inside Ubuntu cannot use the GPU yet.
 - Colour emoji are not drawn, and Arabic letters are not joined.
 - Android 12 and later may stop programs when an app runs many at once.
-- Some phones freeze apps in the background, even with terminals running. On the Infinix X6855 this happens about 5 seconds after you leave the app: programs pause until you come back. The app cannot turn this off itself.
+- Some phones freeze apps in the background, even with terminals running. On the Infinix X6855 this happens about 10 seconds after you leave the app: programs pause until you come back. Tap "Keep running" on the home screen. Without root this may not be enough on these phones; the root option adds a small module and needs a restart.
 
 ## Questions
 

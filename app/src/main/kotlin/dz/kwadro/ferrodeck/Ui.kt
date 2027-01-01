@@ -409,7 +409,8 @@ private fun painted(command: String): CharSequence {
 /** Fills while held and acts when full, so a stray tap cannot run something destructive. */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class HoldButton(context: Context, words: String, color: Int, private val act: () -> Unit) : FrameLayout(context) {
-    private val fill = ClipDrawable(shape(this, color, 10), Gravity.START, ClipDrawable.HORIZONTAL)
+    // Deep shades of the colour: the words stay readable before, during and after the fill.
+    private val fill = ClipDrawable(shape(this, tint(color, 0.45f), 10, color), Gravity.START, ClipDrawable.HORIZONTAL)
     private val run = android.animation.ValueAnimator.ofInt(0, 10000).apply {
         duration = 900
         interpolator = LinearInterpolator()
@@ -419,8 +420,8 @@ class HoldButton(context: Context, words: String, color: Int, private val act: (
 
     init {
         minimumHeight = dp(56)
-        background = LayerDrawable(arrayOf(shape(this, Ink.pressed, 10), fill))
-        addView(label(context, words, 17f, Ink.text, true).apply { gravity = Gravity.CENTER }, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        background = LayerDrawable(arrayOf(shape(this, tint(color, 0.16f), 10, color), fill))
+        addView(label(context, words, 17f, Ink.text, true).apply { gravity = Gravity.CENTER; setPadding(dp(12), dp(8), dp(12), dp(8)) }, LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER))
         contentDescription = words
         // Screen readers and switches cannot hold: their click counts as the deliberate act.
         setOnClickListener { act() }
@@ -448,7 +449,7 @@ private class Countdown(context: Context, private val color: Int, private val en
 }
 
 /** Asked before anything runs as root or gets installed. The command is never cut short. */
-fun approval(context: Context, title: String, command: String, waiting: Int, ends: Long, reply: (Boolean) -> Unit) = Sheet(context) { reply(false) }.apply {
+fun approval(context: Context, title: String, command: String, waiting: Int, ends: Long, cancel: (() -> Unit)? = null, reply: (Boolean) -> Unit) = Sheet(context, cancel ?: { reply(false) }).apply {
     // It can appear under a finger that was typing: a yes in the first moment is not an answer.
     val shown = android.os.SystemClock.uptimeMillis()
     val answer = { yes: Boolean -> if (!yes || android.os.SystemClock.uptimeMillis() - shown > 700) reply(yes) }
