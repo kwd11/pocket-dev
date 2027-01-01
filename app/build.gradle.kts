@@ -10,8 +10,8 @@ android {
         applicationId = "dz.kwadro.ferrodeck"
         minSdk = 30
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
         ndk { abiFilters += "arm64-v8a" }
     }
     // The builder's own debug key: no secrets here, but updates install only over an APK signed with the same key.
