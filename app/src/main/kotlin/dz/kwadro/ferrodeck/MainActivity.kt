@@ -369,7 +369,9 @@ class MainActivity : Activity(), Native.Host, Home.Actions {
         tabs += Tab(id, kind, if (same == 0) name else "$name ${same + 1}")
         shrinkable()
         pick(id)
-        term.post { term.showKeyboard() }
+        // Not for the Claude app link: nothing to type there, and the keyboard would shrink its QR code's room
+        // until it no longer fits, which leaves a copy in the history at each redraw.
+        if (!command.endsWith("pocket-start")) term.post { term.showKeyboard() }
     }
 
     override fun pick(id: Int) {
